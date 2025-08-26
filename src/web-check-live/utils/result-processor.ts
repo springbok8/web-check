@@ -172,17 +172,68 @@ export const parseRobotsTxt = (content: string): { robots: RowProps[] } => {
 }
 
 export const applyWhoIsResults = (response: any) => {
-  if (response.status !== '0') {
-    return {
-      error: response.status_desc,
+  // Handle external API response format (whoapi.com)
+  if (response.status !== undefined) {
+    if (response.status !== '0') {
+      return {
+        error: response.status_desc,
+      }
     }
+    const whoIsResults: Whois = {
+      created: response.date_created,
+      expires: response.date_expires,
+      updated: response.date_updated,
+      nameservers: response.nameservers,
+    };
+    return whoIsResults;
   }
-  const whoIsResults: Whois = {
-    created: response.date_created,
-    expires: response.date_expires,
-    updated: response.date_updated,
-    nameservers: response.nameservers,
+
+  // Handle local API response format (api/whois.js)
+  if (response.whoisData && response.whoisData.status === 'success') {
+    const whoisData = response.whoisData.data;
+    const whoIsResults: Whois = {
+      created: whoisData.creation_date,
+      expires: whoisData.expiration_date,
+      updated: whoisData.updated_date,
+      nameservers: whoisData.name_servers || [],
+    };
+    return whoIsResults;
+  }
+
+  // Handle case where whoisData is not available but internicData is
+  if (response.internicData && !response.internicData.error) {
+    const internicData = response.internicData;
+    const whoIsResults: Whois = {
+      created: internicData.Creation_Date || internicData.created || '',
+      expires: internicData.Registry_Expiry_Date || internicData.expires || '',
+      updated: internicData.Updated_Date || internicData.updated || '',
+      nameservers: extractNameServers(internicData),
+    };
+    return whoIsResults;
+  }
+
+  // Return error if no valid data found
+  return {
+    error: response.error || response.internicData?.error || 'Unable to retrieve WHOIS information',
   };
-  return whoIsResults;
+}
+
+// Helper function to extract name servers from internic data
+const extractNameServers = (internicData: any): string[] => {
+  const nameservers: string[] = [];
+  
+  // Look for common name server field patterns
+  Object.keys(internicData).forEach(key => {
+    if (key.toLowerCase().includes('name_server') || 
+        key.toLowerCase().includes('nameserver') ||
+        key.toLowerCase().includes('nserver')) {
+      const value = internicData[key];
+      if (typeof value === 'string' && value.trim()) {
+        nameservers.push(value.trim());
+      }
+    }
+  });
+  
+  return nameservers;
 }
 
