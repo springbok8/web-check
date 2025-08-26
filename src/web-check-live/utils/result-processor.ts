@@ -186,3 +186,52 @@ export const applyWhoIsResults = (response: any) => {
   return whoIsResults;
 }
 
+export const applyLocalWhoIsResults = (response: any) => {
+  if (response.error) {
+    return {
+      error: response.error,
+    }
+  }
+
+  const { internicData, whoisData } = response;
+
+  // Extract nameservers from various possible fields
+  let nameservers: string[] = [];
+
+  // Try to get nameservers from whoisData first
+  if (whoisData && whoisData.nameservers && Array.isArray(whoisData.nameservers)) {
+    nameservers = whoisData.nameservers;
+  } else if (whoisData && whoisData.nameServers && Array.isArray(whoisData.nameServers)) {
+    nameservers = whoisData.nameServers;
+  } else if (internicData) {
+    // Extract nameservers from internicData fields
+    // Look for fields like Name_Server, Name_Server_1, etc.
+    const nsFields = Object.keys(internicData).filter(key =>
+      key.toLowerCase().includes('name_server') ||
+      key.toLowerCase().includes('nameserver') ||
+      key.toLowerCase().includes('name server')
+    );
+    nameservers = nsFields.map(field => internicData[field]).filter(Boolean);
+
+    // If no nameservers found, also check for NS fields
+    if (nameservers.length === 0) {
+      const nsFieldsAlt = Object.keys(internicData).filter(key =>
+        key.toLowerCase() === 'ns' ||
+        key.toLowerCase().startsWith('ns_') ||
+        key.toLowerCase().includes('_ns_') ||
+        key.toLowerCase().endsWith('_ns')
+      );
+      nameservers = nsFieldsAlt.map(field => internicData[field]).filter(Boolean);
+    }
+  }
+
+  const whoIsResults: Whois = {
+    created: internicData?.Creation_Date || whoisData?.created || whoisData?.createdDate || '',
+    expires: internicData?.Registry_Expiry_Date || whoisData?.expires || whoisData?.expiryDate || '',
+    updated: internicData?.Updated_Date || whoisData?.updated || whoisData?.updatedDate || '',
+    nameservers: nameservers,
+  };
+
+  return whoIsResults;
+}
+

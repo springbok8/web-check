@@ -64,7 +64,7 @@ import useMotherHook from 'web-check-live/hooks/motherOfAllHooks';
 import {
   getLocation, type ServerLocation,
   type Cookie,
-  applyWhoIsResults, type Whois,
+  applyLocalWhoIsResults, type Whois,
   parseShodanResults, type ShodanResults
 } from 'web-check-live/utils/result-processor';
 
@@ -507,9 +507,9 @@ const Results = (props: { address?: string } ): JSX.Element => {
     jobId: 'whois',
     updateLoadingJobs,
     addressInfo: { address, addressType, expectedAddressTypes: urlTypeOnly },
-    fetchRequest: () => fetch(`https://api.whoapi.com/?domain=${address}&r=whois&apikey=${keys.whoApi}`)
+    fetchRequest: () => fetch(`${api}/whois?url=${address}`)
       .then(res => parseJson(res))
-      .then(res => applyWhoIsResults(res)),
+      .then(res => applyLocalWhoIsResults(res)),
   });
 
   // Fetches DNS TXT records
