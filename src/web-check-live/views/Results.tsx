@@ -57,6 +57,7 @@ import ThreatsCard from 'web-check-live/components/Results/Threats';
 import TlsCipherSuitesCard from 'web-check-live/components/Results/TlsCipherSuites';
 import TlsIssueAnalysisCard from 'web-check-live/components/Results/TlsIssueAnalysis';
 import TlsClientSupportCard from 'web-check-live/components/Results/TlsClientSupport';
+import CertificateTransparencyCard from 'web-check-live/components/Results/CertificateTransparency';
 
 import keys from 'web-check-live/utils/get-keys';
 import { determineAddressType, type AddressType } from 'web-check-live/utils/address-type-checker';
@@ -559,6 +560,14 @@ const Results = (props: { address?: string } ): JSX.Element => {
     }),
   });
 
+  // Get Certificate Transparency logs for the domain
+  const [certificateTransparencyResults, updateCertificateTransparencyResults] = useMotherHook({
+    jobId: 'certificate-transparency',
+    updateLoadingJobs,
+    addressInfo: { address, addressType, expectedAddressTypes: urlTypeOnly },
+    fetchRequest: () => fetch(`${api}/certificate-transparency?url=${address}`).then(res => parseJson(res)),
+  });
+
   /* Cancel remaining jobs after  10 second timeout */
   useEffect(() => {
     const checkJobs = () => {
@@ -843,6 +852,13 @@ const Results = (props: { address?: string } ): JSX.Element => {
       Component: CarbonFootprintCard,
       refresh: updateCarbonResults,
       tags: ['meta'],
+    }, {
+      id: 'certificate-transparency',
+      title: 'Certificate Transparency',
+      result: certificateTransparencyResults,
+      Component: CertificateTransparencyCard,
+      refresh: updateCertificateTransparencyResults,
+      tags: ['security', 'server'],
     },
   ];
 

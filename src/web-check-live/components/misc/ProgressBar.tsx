@@ -222,6 +222,7 @@ const jobNames = [
   'features',
   'sitemap',
   'carbon',
+  'certificate-transparency',
 ] as const;
 
 interface JobListItemProps {

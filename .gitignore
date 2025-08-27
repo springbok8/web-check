@@ -59,4 +59,5 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+.windsurf/
 
