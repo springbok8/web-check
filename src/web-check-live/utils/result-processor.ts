@@ -186,3 +186,38 @@ export const applyWhoIsResults = (response: any) => {
   return whoIsResults;
 }
 
+export const applyLocalWhoIsResults = (response: any): Whois | { error: string } => {
+  if (!response || (!response.internicData && !response.whoisData)) {
+    return {
+      error: 'No WHOIS data available',
+    }
+  }
+
+  // Prefer internicData if available, fallback to whoisData
+  const data = response.internicData || response.whoisData;
+  
+  if (data.error) {
+    return {
+      error: data.error,
+    }
+  }
+
+  // Extract nameservers from various possible field names
+  let nameservers: string[] = [];
+  if (data.Name_Server) {
+    nameservers = Array.isArray(data.Name_Server) ? data.Name_Server : [data.Name_Server];
+  } else if (data.nameservers) {
+    nameservers = Array.isArray(data.nameservers) ? data.nameservers : [data.nameservers];
+  } else if (data.Nameservers) {
+    nameservers = Array.isArray(data.Nameservers) ? data.Nameservers : [data.Nameservers];
+  }
+
+  const whoIsResults: Whois = {
+    created: data.Creation_Date || data.created_date || data.created || '',
+    expires: data.Registry_Expiry_Date || data.expiry_date || data.expires || '',
+    updated: data.Updated_Date || data.updated_date || data.updated || '',
+    nameservers: nameservers,
+  };
+  return whoIsResults;
+}
+
