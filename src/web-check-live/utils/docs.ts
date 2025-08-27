@@ -225,6 +225,21 @@ const docs: Doc[] = [
     screenshot: 'https://i.ibb.co/Mk1jx32/wc-server.png',
   },
   {
+    id: "certificate-transparency",
+    title: "Certificate Transparency",
+    description:
+      "Certificate Transparency (CT) is a framework for monitoring and auditing SSL/TLS certificates. It provides an open, public log of all certificates issued by Certificate Authorities, making it possible to detect mis-issued certificates and discover subdomains that might not be publicly listed elsewhere. This check queries the crt.sh database to find all certificates associated with a domain.",
+    use: "Certificate Transparency logs are invaluable for OSINT investigations as they can reveal subdomains, alternative names, and certificate history for a target domain. This information can help security researchers discover hidden services, understand the infrastructure scope, identify certificate authorities used by an organization, and track certificate issuance patterns over time. For domain owners, it helps verify that only legitimate certificates have been issued for their domains.",
+    resources: [
+      { title: "Certificate Transparency Overview", link: "https://letsencrypt.org/docs/ct-logs/" },
+      { title: "Certificate Transparency Logs", link: "https://certificate.transparency.dev/logs/" },
+      { title: "crt.sh Certificate Search", link: "https://crt.sh/" },
+      { title: "RFC 6962 - Certificate Transparency", link: "https://tools.ietf.org/html/rfc6962" },
+      { title: "Google Certificate Transparency", link: "https://developers.google.com/web/updates/2017/10/certificate-transparency" },
+    ],
+    screenshot: 'https://i.ibb.co/b1a789ce-1f22-42bd-b54e-a194aea48cd7.png',
+  },
+  {
     id: "domain",
     title: "Whois Lookup",
     description:

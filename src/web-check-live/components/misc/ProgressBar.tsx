@@ -187,6 +187,7 @@ const jobNames = [
   'get-ip',
   'location',
   'ssl',
+  'certificate-transparency',
   'domain',
   'quality',
   'tech-stack',
