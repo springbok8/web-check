@@ -351,6 +351,23 @@ const docs: Doc[] = [
     screenshot: 'https://i.ibb.co/tq1FT5r/Screenshot-from-2023-07-24-20-31-21.png',
   },
   {
+    id: 'certificate-transparency',
+    title: 'Certificate Transparency',
+    description: "Certificate Transparency (CT) is a framework that provides an open, auditable, and cryptographically assured log of all SSL/TLS certificates issued by Certificate Authorities. " +
+    "CT logs are publicly accessible databases that record every certificate issued for a domain, including certificates for subdomains that might not be publicly known or linked elsewhere.",
+    use: "Certificate Transparency logs are invaluable for OSINT investigations as they can reveal subdomains and services that might not be discoverable through traditional reconnaissance methods. " +
+    "This includes internal services, staging environments, development servers, and forgotten subdomains that could present security risks. " +
+    "For security professionals, CT logs help in asset discovery, attack surface mapping, and identifying potentially vulnerable or misconfigured services. " +
+    "The data also provides insights into an organization's certificate management practices, certificate authorities used, and historical certificate issuance patterns.",
+    resources: [
+      { title: 'Certificate Transparency (Google)', link: 'https://certificate.transparency.dev/'},
+      { title: 'crt.sh - CT Log Search', link: 'https://crt.sh/'},
+      { title: 'Certificate Transparency - RFC 6962', link: 'https://tools.ietf.org/html/rfc6962'},
+      { title: 'CT Logs List', link: 'https://certificate.transparency.dev/logs/'},
+      { title: 'Certificate Transparency Explained', link: 'https://letsencrypt.org/docs/ct-logs/'},
+    ],
+  },
+  {
     id: 'linked-pages',
     title: 'Linked Pages',
     description: 'Displays all internal and external links found on a site, identified by the href attributes attached to anchor elements.',

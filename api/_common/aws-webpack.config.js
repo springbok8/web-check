@@ -6,6 +6,7 @@ module.exports = {
     mode: 'production',
     entry: {
         'carbon': './api/carbon.js',
+        'certificate-transparency': './api/certificate-transparency.js',
         'cookies': './api/cookies.js',
         'dns-server': './api/dns-server.js',
         'dns': './api/dns.js',
