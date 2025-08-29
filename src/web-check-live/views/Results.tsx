@@ -27,6 +27,7 @@ import WhoIsCard from 'web-check-live/components/Results/WhoIs';
 import LighthouseCard from 'web-check-live/components/Results/Lighthouse';
 import ScreenshotCard from 'web-check-live/components/Results/Screenshot';
 import SslCertCard from 'web-check-live/components/Results/SslCert';
+import CertificateTransparencyCard from 'web-check-live/components/Results/CertificateTransparency';
 import HeadersCard from 'web-check-live/components/Results/Headers';
 import CookiesCard from 'web-check-live/components/Results/Cookies';
 import RobotsTxtCard from 'web-check-live/components/Results/RobotsTxt';
@@ -285,6 +286,14 @@ const Results = (props: { address?: string } ): JSX.Element => {
     updateLoadingJobs,
     addressInfo: { address, addressType, expectedAddressTypes: urlTypeOnly },
     fetchRequest: () => fetch(`${api}/ssl?url=${address}`).then((res) => parseJson(res)),
+  });
+
+  // Fetch Certificate Transparency logs
+  const [certificateTransparencyResults, updateCertificateTransparencyResults] = useMotherHook({
+    jobId: 'certificate-transparency',
+    updateLoadingJobs,
+    addressInfo: { address, addressType, expectedAddressTypes: urlTypeOnly },
+    fetchRequest: () => fetch(`${api}/certificate-transparency?url=${address}`).then((res) => parseJson(res)),
   });
 
   // Run a manual whois lookup on the domain
@@ -597,6 +606,13 @@ const Results = (props: { address?: string } ): JSX.Element => {
       result: sslResults,
       Component: SslCertCard,
       refresh: updateSslResults,
+      tags: ['server', 'security'],
+    }, {
+      id: 'certificate-transparency',
+      title: 'Certificate Transparency',
+      result: certificateTransparencyResults,
+      Component: CertificateTransparencyCard,
+      refresh: updateCertificateTransparencyResults,
       tags: ['server', 'security'],
     }, {
       id: 'domain',
