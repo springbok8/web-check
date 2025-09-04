@@ -513,6 +513,20 @@ const docs: Doc[] = [
     resources: [],
     screenshot: 'https://i.ibb.co/2F0x8kP/Screenshot-from-2023-07-29-18-34-48.png',
   },
+  {
+    id: 'certificate-transparency',
+    title: 'Certificate Transparency',
+    description: 'Certificate Transparency (CT) is a security standard that requires Certificate Authorities (CAs) to log all SSL/TLS certificates they issue in public, cryptographically-assured, append-only logs. This check queries these public logs to discover all certificates issued for a given domain, including historical certificates and those issued for subdomains.',
+    use: 'Certificate Transparency logs are incredibly valuable for OSINT investigations and security assessments. They can reveal: (1) Subdomains that may not be publicly advertised or discoverable through traditional DNS enumeration, potentially exposing forgotten, staging, or internal services. (2) Historical hosting infrastructure and certificate patterns, showing how the organization\'s web presence has evolved over time. (3) Certificate authorities used by an organization, which can indicate their security practices and compliance requirements. (4) Potential security issues such as unauthorized certificates issued for the domain, which could indicate compromise or impersonation attempts. (5) The scope of an organization\'s digital infrastructure, helping to build a comprehensive map of their online presence.',
+    resources: [
+      { title: 'Certificate Transparency - Google', link: 'https://certificate.transparency.dev/' },
+      { title: 'RFC 6962 - Certificate Transparency', link: 'https://tools.ietf.org/html/rfc6962' },
+      { title: 'crt.sh Certificate Search', link: 'https://crt.sh/' },
+      { title: 'Certificate Transparency Monitoring', link: 'https://developers.facebook.com/docs/certificate-transparency/' },
+      { title: 'CT Logs List', link: 'https://www.gstatic.com/ct/log_list/v3/all_logs_list.json' },
+      { title: 'Qualys SSL Labs - CT Timeline', link: 'https://www.ssllabs.com/ssltest/' }
+    ],
+  },
 ];
 
 export const featureIntro = [
