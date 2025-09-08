@@ -17,15 +17,18 @@ const techStackHandler = async (url) => {
     const results = await site.analyze();
 
     if (!results.technologies || results.technologies.length === 0) {
-      throw new Error('Unable to find any technologies for site');
+      return { skipped: 'Unable to detect any technologies for this website' };
     }
     return results;
   } catch (error) {
-    throw new Error(error.message);
+    if (error.message.includes('timeout') || error.message.includes('TIMEOUT')) {
+      throw new Error(`Technology detection timed out. The target website may be slow to respond or blocking automated requests.`);
+    }
+    throw new Error(`Technology detection failed: ${error.message}`);
   } finally {
     await wappalyzer.destroy();
   }
 };
 
-export const handler = middleware(techStackHandler);
+export const handler = middleware(techStackHandler, 'tech-stack');
 export default handler;

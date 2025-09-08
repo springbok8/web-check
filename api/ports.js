@@ -41,9 +41,11 @@ async function checkPort(port, domain) {
 
 const portsHandler = async (url, event, context) => {
   const domain = url.replace(/(^\w+:|^)\/\//, '');
-  
+
+  // Use configurable timeout with reasonable default
+  const portScanTimeout = parseInt(process.env.PORT_SCAN_TIMEOUT || '10000', 10);
   const delay = ms => new Promise(res => setTimeout(res, ms));
-  const timeout = delay(9000);
+  const timeout = delay(portScanTimeout);
 
   const openPorts = [];
   const failedPorts = [];
@@ -75,7 +77,7 @@ const portsHandler = async (url, event, context) => {
   }
 
   if(timeoutReached){
-    return errorResponse('The function timed out before completing.');
+    return errorResponse(`Port scan timed out after ${portScanTimeout}ms. Some ports may not have been checked.`);
   }
   
   // Sort openPorts and failedPorts before returning
@@ -89,5 +91,5 @@ const errorResponse = (message, statusCode = 444) => {
   return { error: message };
 };
 
-export const handler = middleware(portsHandler);
+export const handler = middleware(portsHandler, 'ports');
 export default handler;

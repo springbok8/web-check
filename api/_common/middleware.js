@@ -5,6 +5,81 @@ const normalizeUrl = (url) => {
 // If present, set a shorter timeout for API requests
 const TIMEOUT = process.env.API_TIMEOUT_LIMIT ? parseInt(process.env.API_TIMEOUT_LIMIT, 10) : 60000;
 
+// Per-endpoint timeout configurations (in milliseconds)
+const ENDPOINT_TIMEOUTS = {
+  'cookies': process.env.COOKIES_TIMEOUT || 15000,
+  'sitemap': process.env.SITEMAP_TIMEOUT || 10000,
+  'rank': process.env.RANK_TIMEOUT || 8000,
+  'ports': process.env.PORTS_TIMEOUT || 12000,
+  'tech-stack': process.env.TECH_STACK_TIMEOUT || 20000,
+  'features': process.env.FEATURES_TIMEOUT || 15000,
+  'whois': process.env.WHOIS_TIMEOUT || 10000,
+  'trace-route': process.env.TRACE_ROUTE_TIMEOUT || 15000,
+  'threats': process.env.THREATS_TIMEOUT || 12000,
+  'quality': process.env.QUALITY_TIMEOUT || 30000,
+  'screenshot': process.env.SCREENSHOT_TIMEOUT || 25000,
+  'default': TIMEOUT
+};
+
+// Get timeout for specific endpoint
+const getTimeoutForEndpoint = (endpoint) => {
+  const endpointName = endpoint ? endpoint.split('/').pop() : 'default';
+  return parseInt(ENDPOINT_TIMEOUTS[endpointName] || ENDPOINT_TIMEOUTS.default, 10);
+};
+
+// Retry configuration
+const RETRY_CONFIG = {
+  maxRetries: parseInt(process.env.API_MAX_RETRIES || '2', 10),
+  retryDelay: parseInt(process.env.API_RETRY_DELAY || '1000', 10),
+  retryableErrors: ['ECONNRESET', 'ENOTFOUND', 'ECONNREFUSED', 'ETIMEDOUT', 'ECONNABORTED']
+};
+
+// Check if error is retryable
+const isRetryableError = (error) => {
+  if (!error) return false;
+
+  // Check for network-related errors
+  if (RETRY_CONFIG.retryableErrors.includes(error.code)) {
+    return true;
+  }
+
+  // Check for timeout errors
+  if (error.message && error.message.includes('timeout')) {
+    return true;
+  }
+
+  // Check for 5xx server errors (but not 4xx client errors)
+  if (error.response && error.response.status >= 500 && error.response.status < 600) {
+    return true;
+  }
+
+  return false;
+};
+
+// Retry wrapper function
+const withRetry = async (fn, maxRetries = RETRY_CONFIG.maxRetries, delay = RETRY_CONFIG.retryDelay) => {
+  let lastError;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+
+      // Don't retry on the last attempt or if error is not retryable
+      if (attempt === maxRetries || !isRetryableError(error)) {
+        throw error;
+      }
+
+      // Wait before retrying (exponential backoff)
+      const waitTime = delay * Math.pow(2, attempt);
+      await new Promise(resolve => setTimeout(resolve, waitTime));
+    }
+  }
+
+  throw lastError;
+};
+
 // If present, set CORS allowed origins for responses
 const ALLOWED_ORIGINS = process.env.API_CORS_ORIGIN || '*';
 
@@ -42,13 +117,14 @@ const disabledErrorMsg = 'Error - WebCheck Temporarily Disabled.\n\n'
 + 'you can get Web Check running on your own system, by following the instructions in our GitHub repo';
 
 // A middleware function used by all API routes on all platforms
-const commonMiddleware = (handler) => {
+const commonMiddleware = (handler, endpointName = null) => {
 
   // Create a timeout promise, to throw an error if a request takes too long
-  const createTimeoutPromise = (timeoutMs) => {
+  const createTimeoutPromise = (timeoutMs, endpoint = null) => {
     return new Promise((_, reject) => {
       setTimeout(() => {
-        reject(new Error(`Request timed-out after ${timeoutMs} ms`));
+        const endpointInfo = endpoint ? ` for ${endpoint}` : '';
+        reject(new Error(`Request timed-out after ${timeoutMs} ms${endpointInfo}. This may be due to the target server being slow to respond, network issues, or the external service being temporarily unavailable.`));
       }, timeoutMs);
     });
   };
@@ -68,12 +144,13 @@ const commonMiddleware = (handler) => {
     }
 
     const url = normalizeUrl(rawUrl);
+    const timeoutMs = getTimeoutForEndpoint(endpointName);
 
     try {
-      // Race the handler against the timeout
+      // Race the handler against the timeout with retry mechanism
       const handlerResponse = await Promise.race([
-        handler(url, request),
-        createTimeoutPromise(TIMEOUT)
+        withRetry(() => handler(url, request)),
+        createTimeoutPromise(timeoutMs, endpointName)
       ]);
 
       if (handlerResponse.body && handlerResponse.statusCode) {
@@ -87,7 +164,7 @@ const commonMiddleware = (handler) => {
       let errorCode = 500;
       if (error.message.includes('timed-out') || response.statusCode === 504) {
         errorCode = 408;
-        error.message = `${error.message}\n\n${timeoutErrorMsg}`;
+        error.message = `${error.message}\n\n${timeoutErrorMsg.replace(`${TIMEOUT}ms`, `${timeoutMs}ms`)}`;
       }
       response.status(errorCode).json({ error: error.message });
     }
@@ -117,12 +194,13 @@ const commonMiddleware = (handler) => {
     }
 
     const url = normalizeUrl(rawUrl);
+    const timeoutMs = getTimeoutForEndpoint(endpointName);
 
     try {
-      // Race the handler against the timeout
+      // Race the handler against the timeout with retry mechanism
       const handlerResponse = await Promise.race([
-        handler(url, event, context),
-        createTimeoutPromise(TIMEOUT)
+        withRetry(() => handler(url, event, context)),
+        createTimeoutPromise(timeoutMs, endpointName)
       ]);
 
       if (handlerResponse.body && handlerResponse.statusCode) {

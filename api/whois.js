@@ -47,6 +47,11 @@ const parseWhoisData = (data) => {
 
 const fetchFromInternic = async (hostname) => {
   return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      client.destroy();
+      reject(new Error('Internic WHOIS request timed out after 8000ms'));
+    }, 8000);
+
     const client = net.createConnection({ port: 43, host: 'whois.internic.net' }, () => {
       client.write(hostname + '\r\n');
     });
@@ -57,16 +62,24 @@ const fetchFromInternic = async (hostname) => {
     });
 
     client.on('end', () => {
+      clearTimeout(timeout);
       try {
         const parsedData = parseWhoisData(data);
         resolve(parsedData);
       } catch (error) {
-        reject(error);
+        reject(new Error(`Failed to parse WHOIS data: ${error.message}`));
       }
     });
 
     client.on('error', (err) => {
-      reject(err);
+      clearTimeout(timeout);
+      reject(new Error(`Internic WHOIS connection failed: ${err.message}`));
+    });
+
+    client.on('timeout', () => {
+      clearTimeout(timeout);
+      client.destroy();
+      reject(new Error('Internic WHOIS connection timed out'));
     });
   });
 };
@@ -75,10 +88,12 @@ const fetchFromMyAPI = async (hostname) => {
   try {
     const response = await axios.post('https://whois-api-zeta.vercel.app/', {
       domain: hostname
+    }, {
+      timeout: 8000
     });
     return response.data;
   } catch (error) {
-    console.error('Error fetching data from your API:', error.message);
+    console.warn(`WHOIS API fallback failed for ${hostname}: ${error.message}`);
     return null;
   }
 };
@@ -95,10 +110,26 @@ const whoisHandler = async (url) => {
     throw new Error(`Unable to parse URL: ${error}`);
   }
 
-  const [internicData, whoisData] = await Promise.all([
+  // Try both WHOIS sources with graceful fallback
+  const results = await Promise.allSettled([
     fetchFromInternic(hostname),
     fetchFromMyAPI(hostname)
   ]);
+
+  const internicData = results[0].status === 'fulfilled' ? results[0].value : null;
+  const whoisData = results[1].status === 'fulfilled' ? results[1].value : null;
+
+  // If both failed, provide helpful error message
+  if (!internicData && !whoisData) {
+    const errors = results.map((result, index) =>
+      result.status === 'rejected' ? result.reason.message : null
+    ).filter(Boolean);
+
+    return {
+      error: `WHOIS lookup failed for ${hostname}. Both Internic and fallback API are unavailable.`,
+      details: errors
+    };
+  }
 
   return {
     internicData,
@@ -106,6 +137,6 @@ const whoisHandler = async (url) => {
   };
 };
 
-export const handler = middleware(whoisHandler);
+export const handler = middleware(whoisHandler, 'whois');
 export default handler;
 
