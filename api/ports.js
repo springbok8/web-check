@@ -40,49 +40,55 @@ async function checkPort(port, domain) {
 }
 
 const portsHandler = async (url, event, context) => {
-  const domain = url.replace(/(^\w+:|^)\/\//, '');
+  const domain = url.replace(/(^\w+:|^)\/\//, '').split('/')[0];
   
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-  const timeout = delay(9000);
-
   const openPorts = [];
   const failedPorts = [];
 
-  const promises = PORTS.map(port => checkPort(port, domain)
-    .then(() => {
-      openPorts.push(port);
-      return { status: 'fulfilled', port };
-    })
-    .catch(() => {
-      failedPorts.push(port);
-      return { status: 'rejected', port };
-    }));
+  try {
+    // Use Promise.allSettled with a global timeout for better performance
+    const portCheckPromises = PORTS.map(port => 
+      checkPort(port, domain)
+        .then(() => ({ status: 'fulfilled', port, open: true }))
+        .catch(() => ({ status: 'rejected', port, open: false }))
+    );
 
-  let timeoutReached = false;
+    // Set a reasonable timeout for all port checks
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Port scanning timed out after 30 seconds')), 30000)
+    );
 
-  for (const promise of promises) {
-    const result = await Promise.race([promise, timeout.then(() => ({ status: 'timeout', timeout: true }))]);
-    if (result.status === 'timeout') {
-      timeoutReached = true;
-      if (result.timeout) {
-        // Add the ports not checked yet to the failedPorts array
-        const checkedPorts = [...openPorts, ...failedPorts];
-        const portsNotChecked = PORTS.filter(port => !checkedPorts.includes(port));
-        failedPorts.push(...portsNotChecked);
+    const results = await Promise.race([
+      Promise.allSettled(portCheckPromises),
+      timeoutPromise
+    ]);
+
+    // Process results
+    results.forEach(result => {
+      if (result.status === 'fulfilled') {
+        if (result.value.open) {
+          openPorts.push(result.value.port);
+        } else {
+          failedPorts.push(result.value.port);
+        }
+      } else {
+        // Handle rejected promises (shouldn't happen with allSettled, but just in case)
+        failedPorts.push(result.reason?.port || 'unknown');
       }
-      break;
-    }
-  }
+    });
 
-  if(timeoutReached){
-    return errorResponse('The function timed out before completing.');
+    // Sort ports before returning
+    openPorts.sort((a, b) => a - b);
+    failedPorts.sort((a, b) => a - b);
+    
+    return { openPorts, failedPorts };
+
+  } catch (error) {
+    if (error.message.includes('timed out')) {
+      throw new Error(`Port scanning timed out for ${domain}. Try reducing the number of ports to check.`);
+    }
+    throw new Error(`Port scanning failed for ${domain}: ${error.message}`);
   }
-  
-  // Sort openPorts and failedPorts before returning
-  openPorts.sort((a, b) => a - b);
-  failedPorts.sort((a, b) => a - b);
-  
-  return { openPorts, failedPorts };
 };
 
 const errorResponse = (message, statusCode = 444) => {

@@ -10,7 +10,7 @@ const dnsHandler = async (url) => {
       const hostname = await dnsPromises.reverse(address).catch(() => null);
       let dohDirectSupports = false;
       try {
-        await axios.get(`https://${address}/dns-query`);
+        await axios.get(`https://${address}/dns-query`, { timeout: 5000 });
         dohDirectSupports = true;
       } catch (error) {
         dohDirectSupports = false;

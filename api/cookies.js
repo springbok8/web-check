@@ -29,6 +29,7 @@ const cookieHandler = async (url) => {
     const response = await axios.get(url, {
       withCredentials: true,
       maxRedirects: 5,
+      timeout: 10000,
     });
     headerCookies = response.headers['set-cookie'];
   } catch (error) {

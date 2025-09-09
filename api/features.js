@@ -16,7 +16,11 @@ const featuresHandler = async (url) => {
 
   try {
     const response = await new Promise((resolve, reject) => {
-      const req = https.get(apiUrl, res => {
+      const timeout = setTimeout(() => {
+        reject(new Error('BuiltWith API request timed out after 15 seconds'));
+      }, 15000);
+
+      const req = https.get(apiUrl, { timeout: 15000 }, res => {
         let data = '';
 
         res.on('data', chunk => {
@@ -24,16 +28,24 @@ const featuresHandler = async (url) => {
         });
 
         res.on('end', () => {
+          clearTimeout(timeout);
           if (res.statusCode >= 200 && res.statusCode <= 299) {
             resolve(data);
           } else {
-            reject(new Error(`Request failed with status code: ${res.statusCode}`));
+            reject(new Error(`BuiltWith API request failed with status code: ${res.statusCode}`));
           }
         });
       });
 
       req.on('error', error => {
-        reject(error);
+        clearTimeout(timeout);
+        reject(new Error(`BuiltWith API request failed: ${error.message}`));
+      });
+
+      req.on('timeout', () => {
+        clearTimeout(timeout);
+        req.destroy();
+        reject(new Error('BuiltWith API request timed out'));
       });
 
       req.end();

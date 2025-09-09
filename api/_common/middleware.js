@@ -135,8 +135,13 @@ const commonMiddleware = (handler) => {
         });
       }
     } catch (error) {
+      let errorCode = 500;
+      if (error.message.includes('timed-out') || error.message.includes('timeout')) {
+        errorCode = 408;
+        error.message = `${error.message}\n\n${timeoutErrorMsg}`;
+      }
       callback(null, {
-        statusCode: 500,
+        statusCode: errorCode,
         body: JSON.stringify({ error: error.message }),
         headers,
       });
