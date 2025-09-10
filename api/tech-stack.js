@@ -7,14 +7,26 @@ const techStackHandler = async (url) => {
   const wappalyzer = new Wappalyzer(options);
 
   try {
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Wappalyzer analysis timed out')), 30000);
+    });
+
     await wappalyzer.init();
     const headers = {};
     const storage = {
       local: {},
       session: {},
     };
-    const site = await wappalyzer.open(url, headers, storage);
-    const results = await site.analyze();
+    
+    const site = await Promise.race([
+      wappalyzer.open(url, headers, storage),
+      timeoutPromise
+    ]);
+    
+    const results = await Promise.race([
+      site.analyze(),
+      timeoutPromise
+    ]);
 
     if (!results.technologies || results.technologies.length === 0) {
       throw new Error('Unable to find any technologies for site');

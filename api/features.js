@@ -32,6 +32,11 @@ const featuresHandler = async (url) => {
         });
       });
 
+      req.setTimeout(15000, () => {
+        req.destroy();
+        reject(new Error('Request timeout'));
+      });
+
       req.on('error', error => {
         reject(error);
       });
