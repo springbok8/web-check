@@ -5,6 +5,9 @@ const normalizeUrl = (url) => {
 // If present, set a shorter timeout for API requests
 const TIMEOUT = process.env.API_TIMEOUT_LIMIT ? parseInt(process.env.API_TIMEOUT_LIMIT, 10) : 60000;
 
+// Maximum retry attempts for failed requests
+const MAX_RETRIES = process.env.API_MAX_RETRIES ? parseInt(process.env.API_MAX_RETRIES, 10) : 2;
+
 // If present, set CORS allowed origins for responses
 const ALLOWED_ORIGINS = process.env.API_CORS_ORIGIN || '*';
 
@@ -53,6 +56,48 @@ const commonMiddleware = (handler) => {
     });
   };
 
+  // Helper function to determine if an error is retryable
+  const isRetryableError = (error) => {
+    const retryableMessages = [
+      'timed-out',
+      'ECONNRESET',
+      'ECONNREFUSED', 
+      'ENOTFOUND',
+      'ETIMEDOUT',
+      'network timeout',
+      'socket hang up'
+    ];
+    return retryableMessages.some(msg => error.message.toLowerCase().includes(msg.toLowerCase()));
+  };
+
+  // Execute handler with retry logic
+  const executeWithRetry = async (handler, url, request, context, maxRetries = MAX_RETRIES) => {
+    let lastError;
+    
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const result = await Promise.race([
+          handler(url, request, context),
+          createTimeoutPromise(TIMEOUT)
+        ]);
+        return result;
+      } catch (error) {
+        lastError = error;
+        
+        // Don't retry if it's the last attempt or if error is not retryable
+        if (attempt === maxRetries || !isRetryableError(error)) {
+          throw error;
+        }
+        
+        // Wait before retry (exponential backoff)
+        const delay = Math.min(1000 * Math.pow(2, attempt), 5000);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+    
+    throw lastError;
+  };
+
   // Vercel
   const vercelHandler = async (request, response) => {
 
@@ -70,11 +115,8 @@ const commonMiddleware = (handler) => {
     const url = normalizeUrl(rawUrl);
 
     try {
-      // Race the handler against the timeout
-      const handlerResponse = await Promise.race([
-        handler(url, request),
-        createTimeoutPromise(TIMEOUT)
-      ]);
+      // Execute handler with retry logic
+      const handlerResponse = await executeWithRetry(handler, url, request);
 
       if (handlerResponse.body && handlerResponse.statusCode) {
         response.status(handlerResponse.statusCode).json(handlerResponse.body);
@@ -119,11 +161,8 @@ const commonMiddleware = (handler) => {
     const url = normalizeUrl(rawUrl);
 
     try {
-      // Race the handler against the timeout
-      const handlerResponse = await Promise.race([
-        handler(url, event, context),
-        createTimeoutPromise(TIMEOUT)
-      ]);
+      // Execute handler with retry logic
+      const handlerResponse = await executeWithRetry(handler, url, event, context);
 
       if (handlerResponse.body && handlerResponse.statusCode) {
         callback(null, handlerResponse);
