@@ -20,7 +20,11 @@ const Row = styled.div`
 `;
 
 const formatDate = (dateString: string): string => {
+  if (!dateString) return 'Unknown';
   const date = new Date(dateString);
+  if (isNaN(date.getTime())) {
+    return dateString;
+  }
   const formatter = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'long',
