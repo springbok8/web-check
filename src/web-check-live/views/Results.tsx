@@ -57,6 +57,7 @@ import ThreatsCard from 'web-check-live/components/Results/Threats';
 import TlsCipherSuitesCard from 'web-check-live/components/Results/TlsCipherSuites';
 import TlsIssueAnalysisCard from 'web-check-live/components/Results/TlsIssueAnalysis';
 import TlsClientSupportCard from 'web-check-live/components/Results/TlsClientSupport';
+import CertificateTransparencyCard from 'web-check-live/components/Results/CertificateTransparency';
 
 import keys from 'web-check-live/utils/get-keys';
 import { determineAddressType, type AddressType } from 'web-check-live/utils/address-type-checker';
@@ -234,13 +235,13 @@ const Results = (props: { address?: string } ): JSX.Element => {
 
   const parseJson = (response: Response): Promise<any> => {
     return new Promise((resolve) => {
-        response.json()
+        response.json() 
           .then(data => resolve(data))
           .catch(error => resolve(
             { error: `Failed to get a valid response 😢\n`
-            + 'This is likely due the target not exposing the required data, '
-            + 'or limitations in imposed by the infrastructure this instance '
-            + 'of Web Check is running on.\n\n'
+            + 'This is likely due the target not exposing the required data, ' 
+            + 'or limitations in imposed by the infrastructure this instance ' 
+            + 'of Web Check is running on.\n\n' 
             + `Error info:\n${error}`}
           ));
     });
@@ -248,7 +249,7 @@ const Results = (props: { address?: string } ): JSX.Element => {
 
   const urlTypeOnly = ['url'] as AddressType[]; // Many jobs only run with these address types
 
-  const api = import.meta.env.PUBLIC_API_ENDPOINT || '/api'; // Where is the API hosted?
+  const api = import.meta.env.PUBLIC_API_ENDPOINT || '/api'; // Where is the API hosted? 
   
   // Fetch and parse IP address for given URL
   const [ipAddress, setIpAddress] = useMotherHook({
@@ -503,7 +504,7 @@ const Results = (props: { address?: string } ): JSX.Element => {
   });
 
   // Fetch and parse domain whois results
-  const [whoIsResults, updateWhoIsResults] = useMotherHook<Whois | { error: string }>({
+  const [whoIsResults, updateWhoIsResults] = useMotherHook<Whois | { error: string }> ({
     jobId: 'whois',
     updateLoadingJobs,
     addressInfo: { address, addressType, expectedAddressTypes: urlTypeOnly },
@@ -542,6 +543,14 @@ const Results = (props: { address?: string } ): JSX.Element => {
     updateLoadingJobs,
     addressInfo: { address, addressType, expectedAddressTypes: urlTypeOnly },
     fetchRequest: () => fetch(`${api}/carbon?url=${address}`).then(res => parseJson(res)),
+  });
+
+  // Get Certificate Transparency logs
+  const [certificateTransparencyResults, updateCertificateTransparencyResults] = useMotherHook({
+    jobId: 'certificate-transparency',
+    updateLoadingJobs,
+    addressInfo: { address, addressType, expectedAddressTypes: urlTypeOnly },
+    fetchRequest: () => fetch(`${api}/certificate-transparency?url=${address}`).then(res => parseJson(res)),
   });
 
   // Get site features from BuiltWith
@@ -718,6 +727,13 @@ const Results = (props: { address?: string } ): JSX.Element => {
       refresh: updateThreatResults,
       tags: ['security'],
     }, {
+      id: 'certificate-transparency',
+      title: 'Certificate Transparency',
+      result: certificateTransparencyResults,
+      Component: CertificateTransparencyCard,
+      refresh: updateCertificateTransparencyResults,
+      tags: ['security'],
+    }, {
       id: 'mail-config',
       title: 'Email Configuration',
       result: mailConfigResults,
@@ -877,7 +893,7 @@ const Results = (props: { address?: string } ): JSX.Element => {
         }
       </Nav>
       <ProgressBar loadStatus={loadingJobs} showModal={showErrorModal} showJobDocs={showInfo} />
-      {/* { address?.includes(window?.location?.hostname || 'web-check.xyz') && <SelfScanMsg />} */}
+      {/* { address?.includes(window?.location?.hostname || 'web-check.xyz') && <SelfScanMsg /> } */}
       <Loader show={loadingJobs.filter((job: LoadingJob) => job.state !== 'loading').length < 5} />
       <FilterButtons>{ showFilters ? <>
         <div className="one-half">
