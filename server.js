@@ -1,4 +1,3 @@
-
 import fs from 'fs';
 import path from 'path';
 import cors from 'cors';
@@ -26,7 +25,7 @@ process.env.WC_SERVER = 'true'; // Tells middleware to return in non-lambda mode
 
 // Enable CORS
 app.use(cors({
-  origin: process.env.API_CORS_ORIGIN || '*',
+  origin: process.env.API_CORS_ORIGIN || '*', 
 }));
 
 // Define max requests within each time frame
@@ -124,7 +123,14 @@ app.get(API_DIR, async (req, res) => {
     });
   };
 
-  const handlerPromises = Object.entries(handlers).map(async ([route, handler]) => {
+  const runInChunks = async (promises, chunkSize) => {
+    for (let i = 0; i < promises.length; i += chunkSize) {
+      const chunk = promises.slice(i, i + chunkSize);
+      await Promise.all(chunk.map(p => p()));
+    }
+  };
+
+  const handlerPromises = Object.entries(handlers).map(([route, handler]) => async () => {
     const routeName = route.replace(`${API_DIR}/`, '');
 
     try {
@@ -138,7 +144,7 @@ app.get(API_DIR, async (req, res) => {
     }
   });
 
-  await Promise.all(handlerPromises);
+  await runInChunks(handlerPromises, 5);
   res.json(results);
 });
 
@@ -193,9 +199,10 @@ const printMessage = () => {
   console.log(
     `\x1b[36m\n` +
     '    __      __   _         ___ _           _   \n' +
-    '    \\ \\    / /__| |__ ___ / __| |_  ___ __| |__\n' +
-    '     \\ \\/\\/ / -_) \'_ \\___| (__| \' \\/ -_) _| / /\n' +
-    '      \\_/\\_/\\___|_.__/    \\___|_||_\\___\\__|_\\_\\\n' +
+    '    \ \    / /__| |__ ___ / __| |_  ___ __| |__\n' +
+    '     \ \/\/ / -_) _ \___| (__| \ \/ -_) _| / /\n' +
+    '      \_/\_/\___|_.__/    \___|_||_\___\__|_|_\\
+' +
     `\x1b[0m\n`,
     `\x1b[1m\x1b[32m🚀 Web-Check is up and running at http://localhost:${port} \x1b[0m\n\n`,
     `\x1b[2m\x1b[36m🛟 For documentation and support, visit the GitHub repo: ` +
@@ -209,4 +216,3 @@ const printMessage = () => {
 app.listen(port, () => {
   printMessage();
 });
-
